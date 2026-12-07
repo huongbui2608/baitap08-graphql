@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Product - GraphQL &amp; AJAX</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link th:href="@{/css/styles.css}" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">
+            <i class="fa-solid fa-diagram-project me-2 text-info"></i>BaiTap08 - GraphQL &amp; AJAX
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="/"><i class="fa-solid fa-house me-1"></i>Trang chủ</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/admin/categories"><i class="fa-solid fa-tags me-1"></i>Quản lý Category</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="/admin/products"><i class="fa-solid fa-box-open me-1"></i>Quản lý Product</a>
+                </li>
+            </ul>
+            <a class="btn btn-outline-info btn-sm" href="/graphiql" target="_blank">
+                <i class="fa-solid fa-terminal me-1"></i>GraphiQL
+            </a>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h3 class="mb-0 fw-bold">Quản lý Product (GraphQL)</h3>
+            <small class="text-muted">CRUD, tìm kiếm, sắp xếp &amp; phân trang qua GraphQL <code>/graphql</code></small>
+        </div>
+        <button class="btn btn-success" id="btnAddProduct">
+            <i class="fa-solid fa-plus me-1"></i>Thêm Product
+        </button>
+    </div>
+
+    <div id="alertContainer"></div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="fa-solid fa-search text-muted"></i></span>
+                        <input type="text" class="form-control" id="searchProductKeyword" placeholder="Tìm sản phẩm theo tên...">
+                        <button class="btn btn-primary" type="button" id="btnSearchProduct">Tìm</button>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="filterProductCategory">
+                        <option value="">-- Tất cả danh mục --</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="sortProductSelect">
+                        <option value="price:asc">Giá: Thấp → Cao</option>
+                        <option value="price:desc">Giá: Cao → Thấp</option>
+                        <option value="productId:desc" selected>Mới nhất (ID giảm dần)</option>
+                        <option value="productName:asc">Tên A → Z</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select" id="productPageSize">
+                        <option value="5" selected>5 / trang</option>
+                        <option value="10">10 / trang</option>
+                        <option value="20">20 / trang</option>
+                    </select>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-2">
+                <button class="btn btn-outline-secondary btn-sm" type="button" id="btnResetProduct">
+                    <i class="fa-solid fa-rotate-right me-1"></i>Làm mới bộ lọc
+                </button>
+                <span class="text-muted small" id="productPageInfo">Trang 1 / 1 (0 kết quả)</span>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Tên sản phẩm</th>
+                            <th>Danh mục</th>
+                            <th class="text-end">Giá</th>
+                            <th class="text-center">Giảm giá</th>
+                            <th class="text-center">SL</th>
+                            <th class="text-center">Trạng thái</th>
+                            <th class="text-end" style="width: 150px;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productTableBody">
+                        <tr><td colspan="8" class="text-center py-4 text-muted">Đang tải dữ liệu...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-white d-flex justify-content-center py-3">
+            <nav>
+                <ul class="pagination mb-0" id="productPagination"></ul>
+            </nav>
+        </div>
+    </div>
+</main>
+
+<!-- Modal Thêm / Sửa Product -->
+<div class="modal fade" id="productModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="productForm">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="productModalTitle">Thêm Product</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="prodId">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="prodName" class="form-label fw-semibold">Tên sản phẩm <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="prodName" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="prodCategory" class="form-label fw-semibold">Danh mục <span class="text-danger">*</span></label>
+                            <select class="form-select" id="prodCategory" required></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="prodPrice" class="form-label fw-semibold">Giá (VNĐ) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" min="0" class="form-control" id="prodPrice" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="prodDiscount" class="form-label fw-semibold">Giảm giá (%)</label>
+                            <input type="number" step="0.1" min="0" max="100" value="0" class="form-control" id="prodDiscount">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="prodQuantity" class="form-label fw-semibold">Số lượng <span class="text-danger">*</span></label>
+                            <input type="number" min="0" value="1" class="form-control" id="prodQuantity" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="prodStatus" class="form-label fw-semibold">Trạng thái</label>
+                            <select class="form-select" id="prodStatus">
+                                <option value="1">Đang bán</option>
+                                <option value="0">Ngừng bán</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="prodImages" class="form-label fw-semibold">URL Hình ảnh (tùy chọn)</label>
+                            <input type="text" class="form-control" id="prodImages" placeholder="https://...">
+                        </div>
+                        <div class="col-12">
+                            <label for="prodDescription" class="form-label fw-semibold">Mô tả <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="prodDescription" rows="3" required></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary">Lưu sản phẩm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/graphql-client.js}"></script>
+<script th:src="@{/js/product-graphql.js}"></script>
+</body>
+</html>

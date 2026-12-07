@@ -1,0 +1,85 @@
+type Category {
+    categoryId: ID!
+    categoryName: String!
+    icon: String
+    products: [Product!]!
+}
+
+type Product {
+    productId: ID!
+    productName: String!
+    quantity: Int!
+    price: Float!
+    discount: Float!
+    images: String
+    description: String!
+    status: Int!
+    createDate: String
+    category: Category
+}
+
+type CategoryPage {
+    content: [Category!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+    first: Boolean!
+    last: Boolean!
+}
+
+type ProductPage {
+    content: [Product!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+    first: Boolean!
+    last: Boolean!
+}
+
+input CategoryInput {
+    categoryName: String!
+    icon: String
+}
+
+input ProductInput {
+    productName: String!
+    quantity: Int!
+    price: Float!
+    discount: Float
+    images: String
+    description: String!
+    status: Int
+    categoryId: ID!
+}
+
+type Query {
+    # Home: Hiển thị tất cả product có price từ thấp đến cao
+    productsSortedByPriceAsc: [Product!]!
+
+    # Home: Lấy tất cả product của 01 category
+    productsByCategory(categoryId: ID!): [Product!]!
+
+    # Category queries & search with pagination
+    categories: [Category!]!
+    categoryById(id: ID!): Category
+    searchCategories(keyword: String, page: Int = 0, size: Int = 5): CategoryPage!
+
+    # Product queries & search with pagination
+    products: [Product!]!
+    productById(id: ID!): Product
+    searchProducts(keyword: String, categoryId: ID, page: Int = 0, size: Int = 5, sortBy: String = "productId", sortDir: String = "asc"): ProductPage!
+}
+
+type Mutation {
+    # Category CRUD
+    createCategory(input: CategoryInput!): Category!
+    updateCategory(id: ID!, input: CategoryInput!): Category!
+    deleteCategory(id: ID!): Boolean!
+
+    # Product CRUD
+    createProduct(input: ProductInput!): Product!
+    updateProduct(id: ID!, input: ProductInput!): Product!
+    deleteProduct(id: ID!): Boolean!
+}
